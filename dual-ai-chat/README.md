@@ -1,20 +1,34 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Dual AI Chat App
 
-# Run and deploy your AI Studio app
+This directory contains the Vite application for Dual AI Chat. For the main project overview and usage guide, see `../README.md`.
 
-This contains everything you need to run your app locally.
+## Local Development
 
-View your app in AI Studio: https://ai.studio/apps/drive/1wS-wmXT_J4S-sfYxY1wItwh4UuV4STEk
+```bash
+npm install
+npm run dev
+```
 
-## Run Locally
+Configure your OpenAI API base URL, key, and model IDs in the app settings after startup.
 
-**Prerequisites:**  Node.js
+## Build
 
+```bash
+npm run build
+```
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Docker
+
+Docker builds with `VITE_API_TRANSPORT=server-proxy`, so browser API calls go to the local Node proxy at `/api/ai/generate`.
+
+```bash
+docker compose up --build
+```
+
+Configure upstream keys through container environment variables:
+
+- `OPENAI_API_KEY`, `OPENAI_COMPAT_API_KEY`, or `OPENAI_COMPATIBLE_API_KEY`
+
+In Docker server-proxy builds, browser-side API key fields are hidden; configure upstream credentials with the container environment variables above.
+
+Static and Cloudflare deployments should leave `VITE_API_TRANSPORT` unset to keep browser-direct API calls.

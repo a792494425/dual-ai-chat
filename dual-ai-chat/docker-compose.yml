@@ -1,0 +1,17 @@
+services:
+  dual-ai-chat:
+    build:
+      context: .
+      args:
+        VITE_API_TRANSPORT: server-proxy
+    ports:
+      - "3000:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      PORT: 3000
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_COMPAT_API_KEY: ${OPENAI_COMPAT_API_KEY:-}
+      OPENAI_COMPATIBLE_API_KEY: ${OPENAI_COMPATIBLE_API_KEY:-}
+      PROXY_MAX_BODY_BYTES: ${PROXY_MAX_BODY_BYTES:-15728640}
+    restart: unless-stopped

@@ -1,5 +1,8 @@
-
-import { AiResponsePayload } from "../types";
+import type { AiResponsePayload, OpenAiImagePart } from '../types';
+import { isServerProxyTransport } from '../config/apiTransport';
+import { generateServerProxyResponse } from './serverProxyService';
+import { USER_CANCELLED_OPERATION_MESSAGE } from '../utils/chatFlow';
+import { logError } from '../utils/logger';
 
 interface OpenAiMessageContentPartText {
   type: 'text';
@@ -14,22 +17,73 @@ interface OpenAiMessageContentPartImage {
 }
 type OpenAiMessageContentPart = OpenAiMessageContentPartText | OpenAiMessageContentPartImage;
 
-
 interface OpenAiChatMessage {
   role: 'system' | 'user' | 'assistant';
   content: string | Array<OpenAiMessageContentPart>;
 }
 
+interface OpenAiErrorResponse {
+  error?: {
+    message?: string;
+  };
+}
+
+const readOpenAiErrorMessage = (value: unknown): string | undefined => {
+  if (typeof value !== 'object' || value === null) {
+    return undefined;
+  }
+
+  const errorResponse = value as OpenAiErrorResponse;
+  const message = errorResponse.error?.message;
+  return typeof message === 'string' ? message : undefined;
+};
+
+const normalizeOpenAiBaseUrl = (baseUrl?: string): string => {
+  return typeof baseUrl === 'string'
+    ? baseUrl
+        .trim()
+        .replace(/\/+$/, '')
+        .replace(/\/chat\/completions$/, '')
+    : '';
+};
+
 export const generateOpenAiResponse = async (
-  prompt: string, // This will be the main user content for the 'user' role message
+  prompt: string,
   modelId: string,
   apiKey: string,
-  baseUrl: string,
+  baseUrl?: string,
   systemInstruction?: string,
-  imagePart?: { mimeType: string; data: string }, // Base64 data and mimeType
+  imagePart?: OpenAiImagePart,
   signal?: AbortSignal
 ): Promise<AiResponsePayload> => {
   const startTime = performance.now();
+  const normalizedBaseUrl = normalizeOpenAiBaseUrl(baseUrl);
+  if (isServerProxyTransport()) {
+    return generateServerProxyResponse({
+      provider: 'openai',
+      prompt,
+      model: modelId,
+      systemInstruction,
+      imagePart: imagePart && imagePart.data ? {
+        inlineData: {
+          mimeType: imagePart.mimeType,
+          data: imagePart.data,
+        },
+      } : undefined,
+      openai: {
+        baseUrl: baseUrl ?? '',
+      },
+    }, signal);
+  }
+
+  if (!normalizedBaseUrl) {
+    return {
+      text: 'OpenAI 兼容接口配置不完整：缺少 Base URL。',
+      durationMs: performance.now() - startTime,
+      error: 'OpenAI config incomplete',
+    };
+  }
+
   const messages: OpenAiChatMessage[] = [];
 
   if (systemInstruction) {
@@ -44,7 +98,6 @@ export const generateOpenAiResponse = async (
         type: 'image_url',
         image_url: {
           url: `data:${imagePart.mimeType};base64,${imagePart.data}`,
-          // detail: 'auto' // Optional: you can add detail if needed
         },
       },
     ];
@@ -56,21 +109,19 @@ export const generateOpenAiResponse = async (
   const requestBody = {
     model: modelId,
     messages: messages,
-    // max_tokens: 1024, // Optional: Set a default or make it configurable
-    // temperature: 0.7, // Optional
   };
+  const trimmedApiKey = apiKey.trim();
 
   try {
-    // Check if already aborted before fetching
     if (signal?.aborted) {
-        throw new DOMException('Aborted', 'AbortError');
+      throw new DOMException('Aborted', 'AbortError');
     }
 
-    const response = await fetch(`${baseUrl}/chat/completions`, {
+    const response = await fetch(`${normalizedBaseUrl}/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`,
+        ...(trimmedApiKey ? { Authorization: `Bearer ${trimmedApiKey}` } : {}),
       },
       body: JSON.stringify(requestBody),
       signal,
@@ -79,43 +130,44 @@ export const generateOpenAiResponse = async (
     const durationMs = performance.now() - startTime;
 
     if (!response.ok) {
-      let errorBody;
+      let errorBody: unknown;
       try {
         errorBody = await response.json();
-      } catch (e) {
-        // If parsing error body fails, use status text
+      } catch {
+        errorBody = undefined;
       }
       const errorMessage =
-        errorBody?.error?.message ||
+        readOpenAiErrorMessage(errorBody) ||
         response.statusText ||
         `请求失败，状态码: ${response.status}`;
-        
+
       let errorType = "OpenAI API error";
       if (response.status === 401 || response.status === 403) {
         errorType = "API key invalid or permission denied";
       } else if (response.status === 429) {
         errorType = "Quota exceeded";
       }
-      console.error("OpenAI API Error:", errorMessage, "Status:", response.status, "Body:", errorBody);
+      logError("OpenAI API Error:", errorMessage, "Status:", response.status, "Body:", errorBody);
       return { text: errorMessage, durationMs, error: errorType };
     }
 
     const data = await response.json();
 
-    if (!data.choices || data.choices.length === 0 || !data.choices[0].message || !data.choices[0].message.content) {
-      console.error("OpenAI API: 无效的响应结构", data);
+    const content = data.choices?.[0]?.message?.content;
+    if (typeof content !== 'string') {
+      logError("OpenAI API: 无效的响应结构", data);
       return { text: "AI响应格式无效。", durationMs, error: "Invalid response structure" };
     }
 
-    return { text: data.choices[0].message.content, durationMs };
+    return { text: content, durationMs };
 
   } catch (error) {
     if (error instanceof Error && (error.name === 'AbortError' || error.message.includes('Aborted'))) {
       const durationMs = performance.now() - startTime;
-      return { text: "用户取消操作", durationMs, error: "AbortError" };
+      return { text: USER_CANCELLED_OPERATION_MESSAGE, durationMs, error: "AbortError" };
     }
 
-    console.error("调用OpenAI API时出错:", error);
+    logError("调用OpenAI API时出错:", error);
     const durationMs = performance.now() - startTime;
     let errorMessage = "与AI通信时发生未知错误。";
     let errorType = "Unknown AI error";

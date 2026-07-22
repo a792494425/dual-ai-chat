@@ -1,14 +1,12 @@
-
-import React, { useState, useMemo, useEffect } from 'react';
-import { MessageSender } from '../types';
+import { useState, useMemo, useEffect, type FC, type KeyboardEvent } from 'react';
 import { FileText, Eye, Code, Copy, Check, Maximize, Minimize, Undo2, Redo2, GitCompare } from 'lucide-react';
-import { renderMarkdown } from '../utils/appUtils';
+import { renderMarkdown } from '../utils/markdownUtils';
+import { logError } from '../utils/logger';
 import * as Diff from 'diff';
 
 interface NotepadProps {
   content: string;
   previousContent: string;
-  lastUpdatedBy?: MessageSender | null;
   isLoading: boolean;
   isNotepadFullscreen: boolean;
   onToggleFullscreen: () => void;
@@ -21,11 +19,25 @@ interface NotepadProps {
 
 type ViewMode = 'edit' | 'preview' | 'diff';
 
-const Notepad: React.FC<NotepadProps> = ({ 
-  content, 
+const toolbarBtnClass = 'amc-icon-button disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent';
+const activeBtnClass = 'amc-icon-button bg-[var(--amc-bg-tertiary)] text-[var(--amc-text-primary)]';
+
+const notepadHeaderClass =
+  'h-12 px-2 sm:px-3 border-b border-[var(--amc-border-primary)] flex items-center ' +
+  'justify-between shrink-0 bg-[var(--amc-bg-primary)] z-20';
+
+const diffLineClass = 'flex border-l-2 px-2 font-mono leading-relaxed whitespace-pre-wrap';
+
+const editorTextareaClass =
+  'w-full h-full p-5 text-[var(--amc-text-secondary)] font-mono text-base leading-7 ' +
+  'bg-[var(--amc-bg-primary)] resize-none outline-none transition-colors disabled:opacity-50 ' +
+  'disabled:cursor-not-allowed custom-scrollbar';
+
+const Notepad: FC<NotepadProps> = ({
+  content,
   previousContent,
-  isLoading, 
-  isNotepadFullscreen, 
+  isLoading,
+  isNotepadFullscreen,
   onToggleFullscreen,
   onUndo,
   onRedo,
@@ -37,28 +49,34 @@ const Notepad: React.FC<NotepadProps> = ({
   const [isCopied, setIsCopied] = useState(false);
   const [localContent, setLocalContent] = useState(content);
 
-  // Sync local content with prop content (e.g. updates from AI or undo/redo)
   useEffect(() => {
     setLocalContent(content);
   }, [content]);
 
-  // If we are in diff mode but content is same as previous, might want to switch back or just show "No changes"
-  // For now, we'll let the user control the view.
-
   const processedHtml = useMemo(() => {
-    return viewMode === 'preview' ? renderMarkdown(typeof content === 'string' ? content : '') : '';
+    return viewMode === 'preview' ? renderMarkdown(content) : '';
   }, [content, viewMode]);
 
   const diffElements = useMemo(() => {
     if (viewMode !== 'diff') return null;
-    
+
     const diff = Diff.diffLines(previousContent || '', content || '');
     return diff.map((part, index) => {
-      const colorClass = part.added ? 'bg-green-100 text-green-900' : part.removed ? 'bg-red-100 text-red-900 opacity-60' : 'text-slate-600';
+      const colorClass = part.added
+        ? 'bg-[rgba(16,163,127,0.08)] text-[var(--amc-text-primary)]'
+        : part.removed
+          ? 'bg-[rgba(223,52,52,0.08)] text-[var(--amc-text-primary)] opacity-70'
+          : 'text-[var(--amc-text-secondary)]';
+      const borderClass = part.added
+        ? 'border-[var(--amc-success)]'
+        : part.removed
+          ? 'border-[var(--amc-danger)]'
+          : 'border-transparent';
       const sign = part.added ? '+' : part.removed ? '-' : ' ';
       return (
-        <div key={index} className={`${colorClass} font-mono whitespace-pre-wrap leading-relaxed px-2 border-l-4 ${part.added ? 'border-green-400' : part.removed ? 'border-red-400' : 'border-transparent'}`}>
-           {part.value}
+        <div key={index} className={`${colorClass} ${borderClass} ${diffLineClass}`}>
+           <span className="w-4 shrink-0 select-none opacity-70">{sign}</span>
+           <span>{part.value}</span>
         </div>
       );
     });
@@ -70,7 +88,7 @@ const Notepad: React.FC<NotepadProps> = ({
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000);
     } catch (err) {
-      console.error('Failed to copy: ', err);
+      logError('Failed to copy: ', err);
     }
   };
 
@@ -80,47 +98,41 @@ const Notepad: React.FC<NotepadProps> = ({
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // Optional: Allow Tab to indent
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Tab') {
       e.preventDefault();
       const target = e.target as HTMLTextAreaElement;
       const start = target.selectionStart;
       const end = target.selectionEnd;
-      
+
       const newValue = localContent.substring(0, start) + '  ' + localContent.substring(end);
       setLocalContent(newValue);
-      
-      // We need to defer setting selection because React state update is async-ish for render
+
       setTimeout(() => {
         target.selectionStart = target.selectionEnd = start + 2;
       }, 0);
     }
   };
 
-  const toolbarBtnClass = "p-2 text-slate-400 hover:text-sky-600 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent";
-  const activeBtnClass = "p-2 text-sky-600 bg-sky-50 rounded-lg transition-colors font-medium ring-1 ring-sky-200";
-
   return (
-    <div className="h-full flex flex-col bg-white">
-      {/* Toolbar */}
-      <header className="h-16 px-4 border-b border-slate-100 flex items-center justify-between shrink-0 bg-white z-20">
-        <div className="flex items-center space-x-3">
-           <div className="p-2 bg-sky-50 rounded-lg text-sky-600">
-              <FileText size={20} />
+    <div className="h-full flex flex-col bg-[var(--amc-bg-primary)]">
+      <header className={notepadHeaderClass}>
+        <div className="flex items-center space-x-2 min-w-0">
+           <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-transparent bg-transparent text-[var(--amc-text-tertiary)]">
+              <FileText size={18} />
            </div>
-           <h2 className="text-base font-bold text-slate-700">记事本</h2>
+           <h2 className="text-base font-medium text-[var(--amc-text-primary)] truncate">记事本</h2>
         </div>
-        
-        <div className="flex items-center space-x-1">
+
+        <div className="flex items-center space-x-1 overflow-x-auto no-scrollbar">
           <button onClick={onUndo} disabled={!canUndo || isLoading} className={toolbarBtnClass} title="撤销">
             <Undo2 size={18} />
           </button>
           <button onClick={onRedo} disabled={!canRedo || isLoading} className={toolbarBtnClass} title="重做">
             <Redo2 size={18} />
           </button>
-          <div className="w-px h-5 bg-slate-200 mx-2"></div>
-          
+          <div className="w-px h-5 bg-[var(--amc-border-primary)] mx-1"></div>
+
           <button onClick={() => setViewMode('edit')} className={viewMode === 'edit' ? activeBtnClass : toolbarBtnClass} title="编辑源码">
              <Code size={18} />
           </button>
@@ -130,9 +142,9 @@ const Notepad: React.FC<NotepadProps> = ({
           <button onClick={() => setViewMode('diff')} className={viewMode === 'diff' ? activeBtnClass : toolbarBtnClass} title="查看变更对比">
              <GitCompare size={18} />
           </button>
-          
-          <div className="w-px h-5 bg-slate-200 mx-2"></div>
-          
+
+          <div className="w-px h-5 bg-[var(--amc-border-primary)] mx-1"></div>
+
           <button onClick={handleCopyNotepad} className={toolbarBtnClass} title="复制内容">
             {isCopied ? <Check size={18} className="text-green-500" /> : <Copy size={18} />}
           </button>
@@ -142,11 +154,10 @@ const Notepad: React.FC<NotepadProps> = ({
         </div>
       </header>
 
-      {/* Content Area */}
-      <div className="flex-grow overflow-hidden relative bg-white">
+      <div className="flex-grow overflow-hidden relative bg-[var(--amc-bg-primary)]">
         {viewMode === 'preview' && (
-          <div className="w-full h-full overflow-y-auto custom-scrollbar p-6">
-            <div className="max-w-4xl mx-auto min-h-full">
+          <div className="w-full h-full overflow-y-auto custom-scrollbar px-5 py-3">
+            <div className="max-w-3xl mx-auto min-h-full">
               <div
                 className="markdown-preview"
                 dangerouslySetInnerHTML={{ __html: processedHtml }}
@@ -163,19 +174,19 @@ const Notepad: React.FC<NotepadProps> = ({
             onKeyDown={handleKeyDown}
             disabled={isLoading}
             placeholder="记事本内容..."
-            className="w-full h-full p-6 text-slate-700 font-mono text-base leading-7 bg-slate-50/30 resize-none outline-none focus:bg-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed custom-scrollbar"
+            className={editorTextareaClass}
             spellCheck={false}
           />
         )}
 
         {viewMode === 'diff' && (
-          <div className="w-full h-full overflow-y-auto custom-scrollbar p-6 bg-slate-50">
-             <div className="max-w-4xl mx-auto min-h-full bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-                <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4 pb-2 border-b border-slate-100">
+          <div className="w-full h-full overflow-y-auto custom-scrollbar bg-[var(--amc-bg-primary)] px-5 py-4">
+             <div className="max-w-3xl mx-auto min-h-full">
+                <h3 className="text-xs font-medium text-[var(--amc-text-tertiary)] mb-4 pb-2 border-b border-[var(--amc-border-primary)]">
                   上次变更对比
                 </h3>
                 {content === previousContent ? (
-                  <div className="text-center py-10 text-slate-400 italic">
+                  <div className="text-center py-10 text-[var(--amc-text-tertiary)]">
                      没有检测到变更
                   </div>
                 ) : (

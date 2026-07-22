@@ -1,14 +1,20 @@
-
 import { MessageSender, DiscussionMode } from '../types';
 import {
   NOTEPAD_INSTRUCTION_PROMPT_PART,
   AI_DRIVEN_DISCUSSION_INSTRUCTION_PROMPT_PART,
 } from '../constants';
-import { formatNotepadContentForAI } from './appUtils';
+import { formatNotepadContentForAI } from './notepadUtils';
+
+const FINAL_ANSWER_NOTEPAD_INSTRUCTION =
+  'You MUST update the Notepad with this Final Answer using the "replace_all" action ' +
+  'in your JSON. The notepad is the primary delivery method for the final answer.';
 
 const getCommonPromptInstructions = (notepadContent: string, discussionMode: DiscussionMode) => {
   const discussionModeInstructionText = discussionMode === DiscussionMode.AiDriven ? AI_DRIVEN_DISCUSSION_INSTRUCTION_PROMPT_PART : "";
-  return NOTEPAD_INSTRUCTION_PROMPT_PART.replace('{notepadContent}', formatNotepadContentForAI(notepadContent)) + discussionModeInstructionText;
+  return NOTEPAD_INSTRUCTION_PROMPT_PART.replace(
+    '{notepadContent}',
+    () => formatNotepadContentForAI(notepadContent)
+  ) + discussionModeInstructionText;
 };
 
 export const buildCognitoInitialPrompt = (
@@ -42,7 +48,7 @@ export const buildDiscussionTurnPrompt = (
   targetSpeaker: MessageSender
 ) => {
   const commonInstructions = getCommonPromptInstructions(notepadContent, discussionMode);
-  
+
   let previousSpeaker: MessageSender;
   let previousSpeakerDesc: string;
 
@@ -72,9 +78,13 @@ Reply to ${previousSpeaker}. Continue the rigorous discussion.
 **Tone:** Constructive & Concise.
 
 ${commonInstructions}`;
-  
+
   if (discussionMode === DiscussionMode.AiDriven && previousAISignaledStop) {
-    prompt += `\n**NOTE:** ${previousSpeaker} suggested ending the discussion (set discussion_complete: true). If you agree that the topic is fully exhausted, set "discussion_complete": true in your JSON. Otherwise, continue.`;
+    const stopSuggestionNotice =
+      `${previousSpeaker} suggested ending the discussion (set discussion_complete: true). ` +
+      'If you agree that the topic is fully exhausted, set "discussion_complete": true in your JSON. ' +
+      'Otherwise, continue.';
+    prompt += `\n**NOTE:** ${stopSuggestionNotice}`;
   }
   return prompt;
 };
@@ -96,7 +106,7 @@ ${discussionLog.join("\n")}
 
 ### Final Task (Cognito)
 1. Synthesize the entire discussion into a **comprehensive Final Answer** for the user.
-2. **IMPORTANT:** You MUST update the Notepad with this Final Answer using the "replace_all" action in your JSON. The notepad is the primary delivery method for the final answer.
+2. **IMPORTANT:** ${FINAL_ANSWER_NOTEPAD_INSTRUCTION}
 3. Your spoken reply (outside JSON) should be very brief (e.g., "I have updated the notepad with the final answer.").
 **Output Language:** Chinese (Simplified).
 

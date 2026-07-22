@@ -8,7 +8,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![React](https://img.shields.io/badge/React-19-blue?logo=react)](https://react.dev/)
-[![Google GenAI SDK](https://img.shields.io/badge/GenAI_SDK-v1.0-green?logo=google)](https://www.npmjs.com/package/@google/genai)
+[![OpenAI API](https://img.shields.io/badge/OpenAI_API-compatible-green?logo=openai)](https://platform.openai.com/docs/api-reference)
 [![Vite](https://img.shields.io/badge/Vite-6.0+-purple?logo=vite)](https://vitejs.dev/)
 
 **通过辩证思维，解锁 AI 的深层潜力。**
@@ -27,8 +27,7 @@
 
 | 平台 | 链接 | 说明 |
 | :--- | :--- | :--- |
-| **Google AI Studio** | [**🚀 点击免费使用**](https://ai.studio/apps/drive/1wS-wmXT_J4S-sfYxY1wItwh4UuV4STEk?fullscreenApplet=truea) | **推荐**。直接在 Google 官方环境中运行，通常无需配置 Key (或使用 Google 配额)。 |
-| **Cloudflare Pages** | [**🌐 网页版 Demo**](https://c3d98006.dual-ai-chat-dvb.pages.dev/) | **纯净版**。需在右上角设置中填入您自己的 API Key (Google Gemini 或 OpenAI 兼容 Key)。 |
+| **Cloudflare Pages** | [**🌐 网页版 Demo**](https://c3d98006.dual-ai-chat-dvb.pages.dev/) | **纯净版**。需在右上角设置中填入您自己的 OpenAI API 配置。 |
 
 ---
 
@@ -39,10 +38,10 @@
 *   **Cognito (逻辑引擎):** 负责事实核查、逻辑推理、结构化分析和最终答案的综合。
 *   **Muse (创意引擎):** 负责横向思维、挑战假设、补充盲点和提供创新视角。
 
-### ⚡ 深度支持“思考模型” (Thinking Models)
-原生集成 Google Gemini 2.5 / 3.0 系列模型的深度思考能力：
-*   **可视化控制:** 在设置中直观调节 Token 预算 (Budget) 和 思考强度 (Level)。
-*   **混合模式:** 结合内部辩论与模型自身的思维链 (CoT)，处理复杂推理任务。
+### ⚡ OpenAI API 驱动
+通过 OpenAI Chat Completions 兼容接口连接云端或本地模型：
+*   **模型 ID 可配置:** Cognito 和 Muse 可分别指定模型。
+*   **兼容本地服务:** 可连接 Ollama、LM Studio 等兼容 `/v1/chat/completions` 的端点。
 
 ### 📝 智能协作记事本
 记事本不仅是输出区域，更是 AI 的共享工作区：
@@ -50,9 +49,9 @@
 *   **Diff 视图:** 新增差异对比模式，清晰展示 AI 对代码或文本的每一次修改（新增/删除）。
 *   **全功能编辑器:** 支持 Markdown 预览、源码编辑及多步撤销/重做。
 
-### 🔌 全兼容后端架构
-*   **Google Gemini 原生:** 支持官方 API 及自定义代理 Endpoint。
-*   **OpenAI 兼容接口:** 无缝对接 **DeepSeek**、**Ollama**、**LM Studio** 等本地或第三方大模型服务。
+### 🔌 OpenAI 兼容后端架构
+*   **OpenAI API:** 支持官方 API Key 与 Base URL。
+*   **兼容接口:** 无缝对接 **DeepSeek**、**Ollama**、**LM Studio** 等本地或第三方大模型服务。
 
 ### 📱 现代化 UI/UX
 *   **React 19 内核:** 利用最新的 React Hook 和并发特性构建，性能极致流畅。
@@ -69,16 +68,13 @@
 
 ### 2. 安装项目
 ```bash
-git clone https://github.com/your-username/dual-ai-chat.git
-cd dual-ai-chat
+git clone https://github.com/yeahhe365/Dual-AI-Chat.git
+cd Dual-AI-Chat/dual-ai-chat
 npm install
 ```
 
-### 3. 配置 API Key (可选)
-为了方便开发，您可以在根目录创建 `.env.local` 文件（也可以稍后在网页 UI 中设置）：
-```env
-GEMINI_API_KEY="AIzaSy..."
-```
+### 3. 配置 API
+启动后在网页 UI 的设置中填写 OpenAI API 基地址、API Key 和 Cognito/Muse 模型 ID。
 
 ### 4. 启动开发服务器
 ```bash
@@ -86,26 +82,53 @@ npm run dev
 ```
 访问终端显示的地址（通常为 `http://localhost:3000`）。
 
+### Docker 部署
+Docker 镜像默认以服务端代理模式构建：浏览器只请求同源的 `/api/ai/generate`，OpenAI API 请求由容器内 Node 服务转发，上游 API Key 不会出现在浏览器请求体中。
+
+```bash
+cd Dual-AI-Chat/dual-ai-chat
+docker compose up --build
+```
+
+常用环境变量：
+
+| 变量 | 用途 |
+| :--- | :--- |
+| `OPENAI_API_KEY`、`OPENAI_COMPAT_API_KEY` 或 `OPENAI_COMPATIBLE_API_KEY` | OpenAI 兼容接口的服务端密钥；Ollama/LM Studio 这类无密钥本地端点可不设置 |
+| `PROXY_MAX_BODY_BYTES` | 本地代理请求体大小上限，默认 15 MB |
+
+示例：
+
+```bash
+OPENAI_API_KEY="sk-..." docker compose up --build
+```
+
+如果 OpenAI 兼容服务运行在宿主机（例如 Ollama），容器内的 Base URL 通常填写 `http://host.docker.internal:11434/v1`。
+
+Cloudflare Pages 或普通静态构建无需设置 `VITE_API_TRANSPORT`，仍然保持浏览器直连模式，不会受 Docker 代理影响。
+
 ---
 
 ## ⚙️ 模型与 API 配置指南
 
-本项目支持高度自定义的模型连接方式，您可以在界面右上角的 **设置 (⚙️)** 面板中灵活切换：
+本项目使用 OpenAI Chat Completions 兼容接口，您可以在界面右上角的 **设置 (⚙️)** 面板中配置：
 
-| 配置模式 | 适用场景 | 关键参数 |
+| 配置项 | 用途 | 示例 |
 | :--- | :--- | :--- |
-| **标准 Gemini** | 最简单的 Google 官方服务接入 | 仅需 API Key (读取自环境变量或手动输入) |
-| **自定义 Gemini** | 需要使用反向代理或 Vertex AI | Endpoint (如 `https://my-proxy.com`), API Key |
-| **OpenAI 兼容** | **本地模型 (Ollama)** 或 **DeepSeek** | Base URL (如 `http://localhost:11434/v1`), 模型 ID (如 `deepseek-chat`) |
+| **API 基地址** | OpenAI 或兼容服务端点 | `https://api.openai.com/v1`、`http://localhost:11434/v1` |
+| **API Key** | 云端服务密钥，本地无密钥端点可留空 | `sk-...` |
+| **模型 ID** | Cognito/Muse 分别使用的模型 | `gpt-4o`、`deepseek-chat`、`llama3` |
 
-> **提示:** 在 OpenAI 兼容模式下，您可以为 Cognito 和 Muse 分别指定不同的模型 ID。例如：让 Cognito 使用擅长推理的 `o1-reasoning`，让 Muse 使用擅长创意的 `gpt-4o`。
+> **提示:** 您可以为 Cognito 和 Muse 分别指定不同的模型 ID。例如：让 Cognito 使用擅长推理的模型，让 Muse 使用擅长创意的模型。
+>
+> Docker 部署时，界面会隐藏浏览器侧 API Key 输入；请通过容器环境变量配置密钥。Base URL、模型 ID、提示词和图片仍由浏览器发送给本地代理。
 
 ---
 
 ## 🛠️ 技术栈详情
 
 *   **Core:** React 19, TypeScript, Vite
-*   **AI Integration:** `@google/genai` (Google Official SDK v1.0+)
+*   **AI Integration:** OpenAI Chat Completions compatible API
 *   **Styling:** Tailwind CSS, Lucide React (Icons)
 *   **Utilities:**
     *   `marked` & `dompurify`: 安全的 Markdown 渲染
@@ -113,9 +136,7 @@ npm run dev
     *   `diff`: 文本差异对比算法
 
 ---
----
 
 ## 友链
 
 - [Linux.do](https://linux.do/)：也称 L 站，是一个活跃的中文技术社区，围绕 AI、软件开发、资源分享与前沿资讯展开讨论；社区愿景是“新的理想型社区”，社区文化是“真诚、友善、团结、专业，共建你我引以为荣之社区”。
-

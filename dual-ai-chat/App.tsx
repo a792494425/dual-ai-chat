@@ -1,15 +1,36 @@
-
-import React, { useRef } from 'react';
+import { useRef, type FC } from 'react';
 import Notepad from './components/Notepad';
 import Header from './components/Header';
 import ChatPanel from './components/ChatPanel';
 import ResizeHandle from './components/ResizeHandle';
 import AlertBanner from './components/AlertBanner';
-import AppSettingsDialog from './components/AppSettingsDialog';
+import SettingsDialogContainer from './components/SettingsDialogContainer';
 import { useAppController } from './hooks/useAppController';
 import { MessageSquare, FileText } from 'lucide-react';
 
-const App: React.FC = () => {
+const appShellBaseClass =
+  'flex flex-col h-screen bg-[var(--amc-bg-secondary)] text-[var(--amc-text-primary)] overflow-hidden';
+
+const mobileTabBarClass =
+  'h-16 bg-[var(--amc-bg-primary)] border-t border-[var(--amc-border-primary)] ' +
+  'flex justify-around items-center px-4 z-50 shrink-0';
+
+const mobileTabButtonBaseClass =
+  'flex flex-col items-center justify-center space-y-1 w-full h-full transition-colors';
+
+const mobileTabActiveClass = 'text-[var(--amc-text-primary)]';
+const mobileTabInactiveClass = 'text-[var(--amc-text-tertiary)] hover:text-[var(--amc-text-primary)]';
+const mobileTabIconActiveClass = 'bg-[var(--amc-bg-tertiary)]';
+
+const getMobileTabButtonClass = (isActive: boolean) => {
+  return `${mobileTabButtonBaseClass} ${isActive ? mobileTabActiveClass : mobileTabInactiveClass}`;
+};
+
+const getMobileTabIconClass = (isActive: boolean) => {
+  return `p-1.5 rounded-xl ${isActive ? mobileTabIconActiveClass : 'bg-transparent'}`;
+};
+
+const App: FC = () => {
   const panelsContainerRef = useRef<HTMLDivElement>(null);
   const {
     messages,
@@ -22,38 +43,39 @@ const App: React.FC = () => {
     actions
   } = useAppController(panelsContainerRef);
 
+  const appShellClass = `${appShellBaseClass} ${ui.isNotepadFullscreen ? 'fixed inset-0 z-40' : 'relative'}`;
+  const chatTabIsActive = ui.activeMobileTab === 'chat';
+  const notepadTabIsActive = ui.activeMobileTab === 'notepad';
+  const isApiKeyBannerVisible = Boolean(
+    (apiKeyStatus.isMissing || apiKeyStatus.isInvalid) &&
+    apiKeyBannerMessage &&
+    !ui.isNotepadFullscreen
+  );
+
   return (
-    <div className={`flex flex-col h-screen bg-slate-50 overflow-hidden ${ui.isNotepadFullscreen ? 'fixed inset-0 z-40' : 'relative'}`}>
+    <div className={appShellClass}>
       <Header
         isNotepadFullscreen={ui.isNotepadFullscreen}
-        useOpenAiApiConfig={settings.useOpenAiApiConfig}
         openAiCognitoModelId={settings.openAiCognitoModelId}
         openAiMuseModelId={settings.openAiMuseModelId}
-        actualCognitoModelDetails={settings.actualCognitoModelDetails}
-        actualMuseModelDetails={settings.actualMuseModelDetails}
-        selectedCognitoModelApiName={settings.selectedCognitoModelApiName}
-        setSelectedCognitoModelApiName={settings.setSelectedCognitoModelApiName}
-        selectedMuseModelApiName={settings.selectedMuseModelApiName}
-        setSelectedMuseModelApiName={settings.setSelectedMuseModelApiName}
         isLoading={chat.isLoading}
         cancelRequestRef={chat.cancelRequestRef}
         failedStepInfo={chat.failedStepInfo}
-        openSettingsModal={ui.openSettingsModal}
+        openSettingsDialog={ui.openSettingsDialog}
         handleClearChat={actions.handleClearChat}
       />
 
       <div ref={panelsContainerRef} className={`flex flex-grow overflow-hidden ${ui.isNotepadFullscreen ? 'relative' : 'flex-col md:flex-row'}`}>
         {!ui.isNotepadFullscreen && (
-          <div 
-             className={`${ui.isMobile && ui.activeMobileTab !== 'chat' ? 'hidden' : 'block'} md:block h-full shrink-0`} 
+          <div
+             className={`${ui.isMobile && ui.activeMobileTab !== 'chat' ? 'hidden' : 'block'} md:block h-full shrink-0`}
              style={{ width: ui.isMobile ? '100%' : `${ui.chatPanelWidthPercent}%` }}
           >
-            <ChatPanel 
+            <ChatPanel
               messages={messages}
-              widthPercent={ui.chatPanelWidthPercent}
               onSendMessage={chat.startChatProcessing}
               isLoading={chat.isLoading}
-              isApiKeyMissing={apiKeyStatus.isMissing || apiKeyStatus.isInvalid || false}
+              isApiKeyMissing={Boolean(apiKeyStatus.isMissing || apiKeyStatus.isInvalid)}
               onStopGenerating={chat.stopGenerating}
               isInternalDiscussionActive={chat.isInternalDiscussionActive}
               currentDiscussionTurn={chat.currentDiscussionTurn}
@@ -62,13 +84,12 @@ const App: React.FC = () => {
               currentTotalProcessingTimeMs={ui.currentTotalProcessingTimeMs}
               failedStepInfo={chat.failedStepInfo}
               onManualRetry={chat.retryFailedStep}
-              isMobile={ui.isMobile}
             />
           </div>
         )}
 
         {!ui.isNotepadFullscreen && !ui.isMobile && (
-          <ResizeHandle 
+          <ResizeHandle
             onMouseDown={ui.handleMouseDownOnResizer}
             onKeyDown={ui.handleResizerKeyDown}
           />
@@ -76,16 +97,16 @@ const App: React.FC = () => {
 
         <div
           id="notepad-panel-wrapper"
-          className={`h-full bg-white flex flex-col shadow-xl z-20 transition-transform duration-300
+          className={`h-full bg-[var(--amc-bg-primary)] flex flex-col z-20 transition-transform duration-300
             ${ui.isNotepadFullscreen ? 'fixed inset-0 z-50 w-screen' : ''}
             ${!ui.isNotepadFullscreen && ui.isMobile && ui.activeMobileTab !== 'notepad' ? 'hidden' : 'flex-1'}
-            ${!ui.isNotepadFullscreen && !ui.isMobile ? 'border-l border-slate-200' : ''}
+            ${!ui.isNotepadFullscreen && !ui.isMobile ? 'border-l border-[var(--amc-border-primary)]' : ''}
           `}
           style={ui.isNotepadFullscreen ? { width: '100%' } : { minWidth: 0 }}
         >
           <Notepad
             content={notepad.notepadContent}
-            lastUpdatedBy={notepad.lastNotepadUpdateBy}
+            previousContent={notepad.previousContent}
             isLoading={chat.isLoading}
             isNotepadFullscreen={ui.isNotepadFullscreen}
             onToggleFullscreen={ui.toggleNotepadFullscreen}
@@ -98,39 +119,38 @@ const App: React.FC = () => {
         </div>
       </div>
 
-      {/* Mobile Bottom Navigation */}
       {ui.isMobile && !ui.isNotepadFullscreen && (
-        <div className="h-16 bg-white border-t border-slate-200 flex justify-around items-center px-4 z-50 shrink-0">
-           <button 
+        <div className={mobileTabBarClass}>
+           <button
              onClick={() => ui.setActiveMobileTab('chat')}
-             className={`flex flex-col items-center justify-center space-y-1 w-full h-full ${ui.activeMobileTab === 'chat' ? 'text-sky-600' : 'text-slate-400 hover:text-slate-600'}`}
+             className={getMobileTabButtonClass(chatTabIsActive)}
            >
-              <div className={`p-1 rounded-lg ${ui.activeMobileTab === 'chat' ? 'bg-sky-50' : 'bg-transparent'}`}>
-                <MessageSquare size={20} className={ui.activeMobileTab === 'chat' ? 'fill-sky-600/20' : ''} />
+              <div className={getMobileTabIconClass(chatTabIsActive)}>
+                <MessageSquare size={20} />
               </div>
               <span className="text-[10px] font-medium">聊天</span>
            </button>
-           <button 
+           <button
              onClick={() => ui.setActiveMobileTab('notepad')}
-             className={`flex flex-col items-center justify-center space-y-1 w-full h-full ${ui.activeMobileTab === 'notepad' ? 'text-sky-600' : 'text-slate-400 hover:text-slate-600'}`}
+             className={getMobileTabButtonClass(notepadTabIsActive)}
            >
-              <div className={`p-1 rounded-lg ${ui.activeMobileTab === 'notepad' ? 'bg-sky-50' : 'bg-transparent'}`}>
-                <FileText size={20} className={ui.activeMobileTab === 'notepad' ? 'fill-sky-600/20' : ''} />
+              <div className={getMobileTabIconClass(notepadTabIsActive)}>
+                <FileText size={20} />
               </div>
               <span className="text-[10px] font-medium">记事本</span>
            </button>
         </div>
       )}
 
-      <AlertBanner 
+      <AlertBanner
         message={apiKeyBannerMessage}
-        isVisible={!!(apiKeyStatus.isMissing || apiKeyStatus.isInvalid) && !!apiKeyBannerMessage && !ui.isNotepadFullscreen}
+        isVisible={isApiKeyBannerVisible}
       />
 
-      {ui.isSettingsModalOpen && (
-        <AppSettingsDialog 
-           isOpen={ui.isSettingsModalOpen}
-           onClose={ui.closeSettingsModal}
+      {ui.isSettingsDialogOpen && (
+        <SettingsDialogContainer
+           isOpen={ui.isSettingsDialogOpen}
+           onClose={ui.closeSettingsDialog}
            isLoading={chat.isLoading}
            settings={settings}
         />

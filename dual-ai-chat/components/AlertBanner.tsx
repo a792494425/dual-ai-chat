@@ -1,4 +1,4 @@
-import React from 'react';
+import type { FC } from 'react';
 import { AlertTriangle } from 'lucide-react';
 
 interface AlertBannerProps {
@@ -6,12 +6,17 @@ interface AlertBannerProps {
   isVisible: boolean;
 }
 
-const AlertBanner: React.FC<AlertBannerProps> = ({ message, isVisible }) => {
+const alertBannerClass =
+  'fixed bottom-20 left-1/2 z-50 flex max-w-lg -translate-x-1/2 items-center rounded-xl ' +
+  'border border-red-100 bg-red-50 px-3 py-2 text-center text-sm font-medium ' +
+  'text-[var(--amc-danger)] shadow-[0_4px_18px_rgba(0,0,0,0.05)]';
+
+const AlertBanner: FC<AlertBannerProps> = ({ message, isVisible }) => {
   if (!message || !isVisible) return null;
 
   return (
-    <div className="fixed bottom-20 left-1/2 transform -translate-x-1/2 p-4 bg-red-50 text-red-700 border border-red-200 rounded-xl shadow-xl flex items-center text-sm z-50 max-w-lg text-center backdrop-blur-md bg-opacity-95">
-      <AlertTriangle size={20} className="mr-3 shrink-0 text-red-600" /> 
+    <div className={alertBannerClass}>
+      <AlertTriangle size={18} className="mr-2 shrink-0" />
       <span>{message}</span>
     </div>
   );

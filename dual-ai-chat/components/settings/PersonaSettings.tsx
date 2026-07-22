@@ -1,90 +1,82 @@
-
-import React from 'react';
-import { Info, RotateCcw, Cpu, Sparkles, UserCircle } from 'lucide-react';
+import type { ChangeEvent, FC } from 'react';
+import { Info, RotateCcw, Cpu, Sparkles, UserCircle, type LucideIcon } from 'lucide-react';
 
 interface PersonaSettingsProps {
   isLoading: boolean;
   supportsSystemInstruction: boolean;
   cognitoSystemPrompt: string;
-  onCognitoPromptChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  onCognitoPromptChange: (e: ChangeEvent<HTMLTextAreaElement>) => void;
   onResetCognitoPrompt: () => void;
   museSystemPrompt: string;
-  onMusePromptChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  onMusePromptChange: (e: ChangeEvent<HTMLTextAreaElement>) => void;
   onResetMusePrompt: () => void;
 }
 
-const PersonaCard = ({ 
-  title, 
+const PersonaCard = ({
+  title,
   subtitle,
-  icon: Icon, 
-  value, 
-  onChange, 
-  onReset, 
-  disabled, 
-  colorClass, 
-  bgClass,
-  borderColorClass
-}: { 
-  title: string, 
+  icon: Icon,
+  value,
+  onChange,
+  onReset,
+  disabled,
+}: {
+  title: string,
   subtitle: string,
-  icon: any, 
-  value: string, 
-  onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void, 
-  onReset: () => void, 
-  disabled: boolean, 
-  colorClass: string,
-  bgClass: string,
-  borderColorClass: string
+  icon: LucideIcon,
+  value: string,
+  onChange: (e: ChangeEvent<HTMLTextAreaElement>) => void,
+  onReset: () => void,
+  disabled: boolean,
 }) => (
-  <div className="group bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 overflow-hidden flex flex-col h-full">
-    {/* Header */}
-    <div className={`px-6 py-5 ${bgClass} border-b ${borderColorClass} flex justify-between items-center`}>
+  <div className="group flex h-full flex-col overflow-hidden rounded-xl border border-[var(--amc-border-primary)] bg-[var(--amc-bg-primary)] shadow-sm transition-colors duration-200 hover:border-[var(--amc-border-secondary)]">
+    <div className="flex items-center justify-between border-b border-[var(--amc-border-primary)] bg-[var(--amc-bg-secondary)] px-5 py-4">
        <div className="flex items-center gap-4">
-          <div className={`w-10 h-10 rounded-xl flex items-center justify-center bg-white shadow-sm ${colorClass}`}>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--amc-border-primary)] bg-[var(--amc-bg-primary)] text-[var(--amc-text-tertiary)]">
              <Icon size={20} strokeWidth={2.5} />
           </div>
           <div>
-             <h4 className={`text-base font-bold ${colorClass}`}>{title}</h4>
-             <p className={`text-xs font-medium opacity-80 ${colorClass}`}>{subtitle}</p>
+             <h4 className="text-base font-medium text-[var(--amc-text-primary)]">{title}</h4>
+             <p className="text-xs font-medium text-[var(--amc-text-tertiary)]">{subtitle}</p>
           </div>
        </div>
        <button
         onClick={onReset}
         disabled={disabled}
-        className="p-2 rounded-lg bg-white/50 hover:bg-white text-slate-500 hover:text-slate-800 transition-colors backdrop-blur-sm shadow-sm opacity-0 group-hover:opacity-100 disabled:opacity-0 focus:opacity-100"
+        className="amc-icon-button opacity-0 group-hover:opacity-100 focus:opacity-100 disabled:pointer-events-none disabled:opacity-0"
         title="重置为默认"
+        aria-label={`重置 ${title} 系统指令`}
       >
         <RotateCcw size={14} />
       </button>
     </div>
 
-    {/* Body */}
-    <div className="p-1 flex-1 bg-slate-50/30">
+    <div className="flex-1 bg-[var(--amc-bg-primary)] p-1">
       <textarea
         value={value}
         onChange={onChange}
-        className="w-full h-full min-h-[180px] p-5 bg-transparent border-none focus:ring-0 text-sm leading-relaxed text-slate-700 resize-none outline-none font-mono"
+        className="h-full min-h-[180px] w-full resize-none border-none bg-transparent p-5 font-mono text-sm leading-relaxed text-[var(--amc-text-secondary)] outline-none focus:ring-0 disabled:opacity-60"
         disabled={disabled}
         placeholder={`定义系统指令...`}
         spellCheck={false}
+        aria-label={`${title} 系统指令`}
       />
     </div>
-    
-    {/* Footer Status */}
-    <div className="px-5 py-2 bg-white border-t border-slate-100 flex justify-between items-center">
+
+    <div className="flex items-center justify-between border-t border-[var(--amc-border-primary)] bg-[var(--amc-bg-secondary)] px-5 py-2">
        <div className="flex gap-1">
-          <div className="w-2 h-2 rounded-full bg-slate-200"></div>
-          <div className="w-2 h-2 rounded-full bg-slate-200"></div>
-          <div className="w-2 h-2 rounded-full bg-slate-200"></div>
+          <div className="h-2 w-2 rounded-full bg-[var(--amc-border-secondary)]"></div>
+          <div className="h-2 w-2 rounded-full bg-[var(--amc-border-secondary)]"></div>
+          <div className="h-2 w-2 rounded-full bg-[var(--amc-border-secondary)]"></div>
        </div>
-       <span className="text-[10px] font-bold text-slate-300 uppercase tracking-widest">
+       <span className="text-[10px] font-medium uppercase tracking-wide text-[var(--amc-text-tertiary)]">
          {value.length} 字符
        </span>
     </div>
   </div>
 );
 
-const PersonaSettings: React.FC<PersonaSettingsProps> = ({
+const PersonaSettings: FC<PersonaSettingsProps> = ({
   isLoading,
   supportsSystemInstruction,
   cognitoSystemPrompt,
@@ -97,13 +89,13 @@ const PersonaSettings: React.FC<PersonaSettingsProps> = ({
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2 mb-4">
-           <UserCircle size={18} className="text-slate-400" />
-           <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wider">AI 角色定义</h4>
+           <UserCircle size={18} className="text-[var(--amc-text-tertiary)]" />
+           <h4 className="amc-section-title">AI 角色定义</h4>
       </div>
 
       {!supportsSystemInstruction && (
-        <div className="p-4 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-800 flex items-start shadow-sm mb-6">
-          <Info size={18} className="mr-2 mt-0.5 shrink-0" />
+        <div className="mb-6 flex items-start rounded-xl border border-[var(--amc-border-primary)] bg-[var(--amc-bg-secondary)] p-4 text-sm text-[var(--amc-text-secondary)]">
+          <Info size={18} className="mr-2 mt-0.5 shrink-0 text-[var(--amc-text-tertiary)]" />
           <span>当前选择的模型不支持系统指令。这些设置将被忽略。</span>
         </div>
       )}
@@ -117,9 +109,6 @@ const PersonaSettings: React.FC<PersonaSettingsProps> = ({
           onChange={onCognitoPromptChange}
           onReset={onResetCognitoPrompt}
           disabled={isLoading || !supportsSystemInstruction}
-          colorClass="text-teal-700"
-          bgClass="bg-gradient-to-r from-teal-50 to-teal-100/30"
-          borderColorClass="border-teal-100"
         />
 
         <PersonaCard
@@ -130,13 +119,10 @@ const PersonaSettings: React.FC<PersonaSettingsProps> = ({
           onChange={onMusePromptChange}
           onReset={onResetMusePrompt}
           disabled={isLoading || !supportsSystemInstruction}
-          colorClass="text-fuchsia-700"
-          bgClass="bg-gradient-to-r from-fuchsia-50 to-fuchsia-100/30"
-          borderColorClass="border-fuchsia-100"
         />
       </div>
-      
-      <p className="text-xs text-slate-400 text-center pt-2 italic">
+
+      <p className="pt-2 text-center text-xs text-[var(--amc-text-tertiary)]">
          修改系统指令可能会显著改变 AI 的个性和回答风格。
       </p>
     </div>

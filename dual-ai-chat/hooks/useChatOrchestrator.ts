@@ -1,17 +1,13 @@
-
 import { useCallback } from 'react';
-import { ChatLogicCommonDependencies } from '../types';
+import type { ChatLogicCommonDependencies } from '../types';
 import { useChatState } from './useChatState';
 import { useStepExecutor } from './useStepExecutor';
 import { useDiscussionLoop } from './useDiscussionLoop';
-import { useRetryLogic } from './useRetryLogic';
-import { useChatProcessing } from './useChatProcessing';
+import { useManualRetry } from './useManualRetry';
+import { useInitialChatRun } from './useInitialChatRun';
 
-// Re-exporting the interface from types for convenience if needed by consumers, though they should use types.ts
-export type UseChatLogicProps = ChatLogicCommonDependencies;
+export const useChatOrchestrator = (props: ChatLogicCommonDependencies) => {
 
-export const useChatLogic = (props: UseChatLogicProps) => {
-  
   const state = useChatState();
 
   const { executeStep } = useStepExecutor({
@@ -25,14 +21,14 @@ export const useChatLogic = (props: UseChatLogicProps) => {
     ...props
   });
 
-  const { retryFailedStep } = useRetryLogic({
+  const { retryFailedStep } = useManualRetry({
     state,
     executeStep,
     runDiscussionLoop,
     ...props
   });
 
-  const { startChatProcessing } = useChatProcessing({
+  const { startChatProcessing } = useInitialChatRun({
     state,
     executeStep,
     runDiscussionLoop,
@@ -47,10 +43,16 @@ export const useChatLogic = (props: UseChatLogicProps) => {
     state.setIsInternalDiscussionActive(false);
   }, [state.setIsInternalDiscussionActive, state.cancelRequestRef, state.abortControllerRef]);
 
+  const clearActiveChat = useCallback(() => {
+    state.suppressCancellationMessageRef.current = true;
+    stopGenerating();
+  }, [state.suppressCancellationMessageRef, stopGenerating]);
+
   return {
-    ...state, // isLoading, discussionLog, etc.
+    ...state,
     startChatProcessing,
     retryFailedStep,
     stopGenerating,
+    clearActiveChat,
   };
 };

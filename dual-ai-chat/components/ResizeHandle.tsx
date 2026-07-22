@@ -1,12 +1,11 @@
-
-import React from 'react';
+import type { FC, KeyboardEvent, MouseEvent } from 'react';
 
 interface ResizeHandleProps {
-  onMouseDown: (e: React.MouseEvent<HTMLDivElement>) => void;
-  onKeyDown: (e: React.KeyboardEvent<HTMLDivElement>) => void;
+  onMouseDown: (e: MouseEvent<HTMLDivElement>) => void;
+  onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => void;
 }
 
-const ResizeHandle: React.FC<ResizeHandleProps> = ({ onMouseDown, onKeyDown }) => {
+const ResizeHandle: FC<ResizeHandleProps> = ({ onMouseDown, onKeyDown }) => {
   return (
     <div
       id="panel-resizer"
@@ -17,7 +16,7 @@ const ResizeHandle: React.FC<ResizeHandleProps> = ({ onMouseDown, onKeyDown }) =
       tabIndex={0}
       title="拖动调整大小"
     >
-       <div className="w-px h-full bg-slate-200 group-hover:bg-sky-400 transition-colors duration-200"></div>
+       <div className="w-px h-full bg-[var(--amc-border-primary)] group-hover:bg-[var(--amc-border-focus)] transition-colors duration-200"></div>
     </div>
   );
 };

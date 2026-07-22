@@ -4,8 +4,6 @@
   <a href="./README.md">中文</a> | <a href="./README.en.md">English</a>
 </p>
 
-A dual-AI dialectic chat pattern where two roles debate and refine the user question before producing a synthesized answer.
-
 ## Overview
 
 A dual-AI dialectic chat pattern where two roles debate and refine the user question before producing a synthesized answer.
@@ -13,30 +11,62 @@ A dual-AI dialectic chat pattern where two roles debate and refine the user ques
 ## Features
 
 - Cognito and Muse collaborate as distinct AI roles.
-- Supports thinking models and multi-step reasoning.
+- Supports multi-step reasoning through separate model IDs for each role.
 - Provides a collaborative note surface and modern chat UI.
-- Works with Gemini API and compatible backends.
+- Works with OpenAI Chat Completions compatible backends.
 
 ## Quick Start
 
-- Enter `dual-ai-chat`.
-- Run `npm install`.
-- Configure the API key and run `npm run dev`.
+```bash
+git clone https://github.com/yeahhe365/Dual-AI-Chat.git
+cd Dual-AI-Chat/dual-ai-chat
+npm install
+npm run dev
+```
+
+Configure the OpenAI API base URL, API key, and model IDs later in the app settings.
+
+## Docker Deployment
+
+The Docker image builds the app in server-proxy mode. In this mode, the browser sends model IDs, prompts, endpoints, and image payloads only to the same-origin `/api/ai/generate` route. OpenAI-compatible requests are forwarded by the Node server inside the container, and upstream API keys are read from container environment variables.
+
+```bash
+cd Dual-AI-Chat/dual-ai-chat
+docker compose up --build
+```
+
+Common environment variables:
+
+| Variable | Purpose |
+| :--- | :--- |
+| `OPENAI_API_KEY`, `OPENAI_COMPAT_API_KEY`, or `OPENAI_COMPATIBLE_API_KEY` | Server-side key for OpenAI-compatible APIs; may be omitted for local endpoints like Ollama or LM Studio |
+| `PROXY_MAX_BODY_BYTES` | Request body limit for the local proxy, defaults to 15 MB |
+
+Example:
+
+```bash
+OPENAI_API_KEY="sk-..." docker compose up --build
+```
+
+For OpenAI-compatible services running on the host machine, use a Base URL such as `http://host.docker.internal:11434/v1` from inside the container.
+
+Cloudflare Pages and normal static builds do not set `VITE_API_TRANSPORT`, so they keep the existing browser-direct behavior.
 
 ## Configuration
 
-- Set Gemini/API keys and model options through environment variables or app settings.
+- Set OpenAI API base URL, API key, and model options through app settings.
+- In Docker server-proxy mode, browser-side API key fields are hidden; configure API keys through container environment variables.
 
 ## Tech Stack
 
 - React
 - TypeScript
 - Vite
-- Gemini API
+- OpenAI Chat Completions compatible API
 
 ## Project Structure
 
-- `dual-ai-chat`
+- `dual-ai-chat/`: Vite app source, package scripts, and runtime configuration.
 
 ## Contributing
 

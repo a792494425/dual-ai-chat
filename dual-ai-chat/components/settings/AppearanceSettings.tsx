@@ -1,5 +1,4 @@
-
-import React from 'react';
+import type { FC } from 'react';
 import { Type, Monitor } from 'lucide-react';
 
 interface AppearanceSettingsProps {
@@ -15,7 +14,7 @@ const FONT_SIZE_OPTIONS = [
   { label: '特大', value: 1.25, desc: '极大' },
 ];
 
-const AppearanceSettings: React.FC<AppearanceSettingsProps> = ({
+const AppearanceSettings: FC<AppearanceSettingsProps> = ({
   isLoading,
   fontSizeScale,
   onFontSizeScaleChange,
@@ -23,12 +22,12 @@ const AppearanceSettings: React.FC<AppearanceSettingsProps> = ({
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-2 mb-4">
-           <Monitor size={18} className="text-slate-400" />
-           <h4 className="text-sm font-bold text-slate-700 uppercase tracking-wider">显示选项</h4>
+           <Monitor size={18} className="text-[var(--amc-text-tertiary)]" />
+           <h4 className="amc-section-title">显示选项</h4>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-        <label className="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">
+      <div className="rounded-xl border border-[var(--amc-border-primary)] bg-[var(--amc-bg-primary)] p-6 shadow-sm">
+        <label className="mb-4 block text-xs font-medium uppercase tracking-wide text-[var(--amc-text-tertiary)]">
            全局字体缩放
         </label>
 
@@ -40,31 +39,31 @@ const AppearanceSettings: React.FC<AppearanceSettingsProps> = ({
                 key={option.value}
                 onClick={() => !isLoading && onFontSizeScaleChange(option.value)}
                 disabled={isLoading}
-                className={`flex flex-col items-center justify-center py-3 rounded-xl transition-all duration-200 border
-                  ${isActive 
-                    ? 'border-indigo-500 bg-indigo-50/50 text-indigo-700 shadow-sm ring-1 ring-indigo-500/20' 
-                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:border-slate-300'
+                className={`flex min-h-24 flex-col items-center justify-center rounded-xl border px-3 py-3 transition-all duration-200
+                  ${isActive
+                    ? 'border-[var(--amc-border-focus)] bg-[var(--amc-bg-secondary)] text-[var(--amc-text-primary)] ring-1 ring-[var(--amc-border-focus)]'
+                    : 'border-[var(--amc-border-primary)] bg-[var(--amc-bg-primary)] text-[var(--amc-text-tertiary)] hover:border-[var(--amc-border-secondary)] hover:bg-[var(--amc-bg-secondary)]'
                   }`}
               >
-                <Type size={isActive ? 20 : 16} className={`mb-1.5 ${isActive ? 'text-indigo-600' : 'text-slate-400'}`} />
-                <span className="text-sm font-bold">{option.label}</span>
+                <Type size={18} className={`mb-1.5 ${isActive ? 'text-[var(--amc-text-primary)]' : 'text-[var(--amc-text-tertiary)]'}`} />
+                <span className="text-sm font-medium">{option.label}</span>
                 <span className="text-[10px] opacity-60 hidden sm:block mt-0.5">{option.desc}</span>
               </button>
             );
           })}
         </div>
-        
+
         <div className="relative">
-          <div className="absolute -top-2.5 left-4 bg-white px-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          <div className="absolute -top-2.5 left-4 bg-[var(--amc-bg-primary)] px-2 text-[10px] font-medium uppercase tracking-wide text-[var(--amc-text-tertiary)]">
             预览
           </div>
-          <div className="p-6 border border-slate-200 rounded-xl bg-slate-50/50 overflow-hidden">
+          <div className="overflow-hidden rounded-xl border border-[var(--amc-border-primary)] bg-[var(--amc-bg-secondary)] p-6">
              <div style={{ fontSize: `${fontSizeScale}rem` }} className="transition-all duration-300 space-y-3">
                 <div className="flex items-start space-x-3">
-                   <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-400 to-teal-600 shadow-sm shrink-0"></div>
+                   <div className="h-8 w-8 shrink-0 rounded-lg border border-[var(--amc-border-secondary)] bg-[var(--amc-bg-primary)]"></div>
                    <div className="space-y-2">
-                      <div className="h-4 w-24 bg-slate-200 rounded"></div>
-                      <p className="text-slate-700 leading-relaxed">
+                      <div className="h-4 w-24 rounded bg-[var(--amc-bg-tertiary)]"></div>
+                      <p className="leading-relaxed text-[var(--amc-text-secondary)]">
                         Dual AI Chat 界面可动态缩放。清晰易读对于跟踪 Cognito 和 Muse 之间的复杂讨论至关重要。
                       </p>
                    </div>

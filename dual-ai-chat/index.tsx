@@ -1,6 +1,7 @@
-
-import React from 'react';
+import { StrictMode } from 'react';
 import ReactDOM from 'react-dom/client';
+import './index.css';
+import 'katex/dist/katex.min.css';
 import App from './App';
 
 const rootElement = document.getElementById('root');
@@ -10,7 +11,7 @@ if (!rootElement) {
 
 const root = ReactDOM.createRoot(rootElement);
 root.render(
-  <React.StrictMode>
+  <StrictMode>
     <App />
-  </React.StrictMode>
+  </StrictMode>
 );

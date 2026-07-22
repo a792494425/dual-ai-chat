@@ -1,31 +1,60 @@
-
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, type ElementType, type FC } from 'react';
 import { ChevronDown, Check } from 'lucide-react';
-import { AiModel } from '../constants';
+import type { AiModel } from '../types';
 
 interface ModelSelectorProps {
   value: string;
   onChange: (value: string) => void;
   models: AiModel[];
-  icon: React.ElementType;
+  icon: ElementType;
   disabled: boolean;
-  colorTheme: 'teal' | 'fuchsia' | 'indigo';
   label: string;
 }
 
-const ModelSelector: React.FC<ModelSelectorProps> = ({
+const selectorStyles = {
+  text: 'text-[var(--amc-text-primary)]',
+  bg: 'bg-[var(--amc-bg-tertiary)]',
+  hoverBorder: 'hover:border-[var(--amc-border-secondary)]',
+  iconBg: 'bg-transparent',
+  iconColor: 'text-[var(--amc-text-tertiary)]',
+  check: 'text-[var(--amc-text-primary)]',
+  ring: 'focus:ring-[rgba(64,65,79,0.12)]',
+};
+
+const triggerBaseClass =
+  'group flex min-h-9 items-center gap-2 rounded-xl border border-transparent bg-transparent ' +
+  'px-2.5 py-1.5 transition-all duration-200 outline-none';
+
+const triggerDisabledClass = 'opacity-60 cursor-not-allowed';
+
+const triggerEnabledClass =
+  `${selectorStyles.hoverBorder} hover:bg-[var(--amc-bg-tertiary)] ` +
+  `active:bg-[var(--amc-bg-tertiary)] ${selectorStyles.ring} focus:ring-2`;
+
+const menuClass =
+  'absolute top-full left-0 z-50 mt-2 w-60 origin-top-left animate-in fade-in ' +
+  'zoom-in-95 rounded-xl border border-[var(--amc-border-primary)] ' +
+  'bg-[var(--amc-bg-primary)] p-1.5 shadow-lg duration-150';
+
+const optionBaseClass =
+  'group mb-0.5 flex w-full items-center justify-between rounded-lg px-3 py-2 ' +
+  'text-left text-sm transition-colors duration-150 last:mb-0';
+
+const optionInactiveClass =
+  'text-[var(--amc-text-secondary)] hover:bg-[var(--amc-bg-secondary)] ' +
+  'hover:text-[var(--amc-text-primary)]';
+
+const ModelSelector: FC<ModelSelectorProps> = ({
   value,
   onChange,
   models,
   icon: Icon,
   disabled,
-  colorTheme,
   label
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
@@ -36,96 +65,65 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const selectedModel = models.find(m => m.apiName === value) || models[0];
-
-  const themeColors = {
-    teal: {
-      text: 'text-teal-700',
-      bg: 'bg-teal-50',
-      border: 'border-teal-200',
-      hoverBorder: 'hover:border-teal-300',
-      iconBg: 'bg-teal-100',
-      iconColor: 'text-teal-600',
-      check: 'text-teal-600',
-      ring: 'focus:ring-teal-500/30'
-    },
-    fuchsia: {
-      text: 'text-fuchsia-700',
-      bg: 'bg-fuchsia-50',
-      border: 'border-fuchsia-200',
-      hoverBorder: 'hover:border-fuchsia-300',
-      iconBg: 'bg-fuchsia-100',
-      iconColor: 'text-fuchsia-600',
-      check: 'text-fuchsia-600',
-      ring: 'focus:ring-fuchsia-500/30'
-    },
-    indigo: {
-      text: 'text-indigo-700',
-      bg: 'bg-indigo-50',
-      border: 'border-indigo-200',
-      hoverBorder: 'hover:border-indigo-300',
-      iconBg: 'bg-indigo-100',
-      iconColor: 'text-indigo-600',
-      check: 'text-indigo-600',
-      ring: 'focus:ring-indigo-500/30'
-    }
-  }[colorTheme];
+  const selectedModel = models.find(m => m.apiName === value) ?? models[0];
+  const selectedModelName = selectedModel?.name ?? value;
+  const triggerStateClass = disabled ? triggerDisabledClass : triggerEnabledClass;
 
   return (
     <div className="relative" ref={containerRef}>
-      {/* Trigger Button */}
       <button
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
-        className={`group flex items-center gap-2 pl-1.5 pr-2.5 py-1.5 bg-white border rounded-lg shadow-sm transition-all duration-200 outline-none
-          ${disabled 
-            ? 'opacity-60 cursor-not-allowed border-slate-200' 
-            : `${themeColors.hoverBorder} border-slate-200 hover:shadow-md active:scale-[0.98] ${themeColors.ring} focus:ring-2`
-          }
-        `}
+        className={`${triggerBaseClass} ${triggerStateClass}`}
         title={`选择 ${label} 模型`}
+        aria-label={`选择 ${label} 模型`}
+        aria-expanded={isOpen}
+        aria-haspopup="listbox"
       >
-         <div className={`p-1 rounded-md ${themeColors.iconBg} ${themeColors.iconColor} transition-transform group-hover:scale-105 duration-200`}>
-            <Icon size={14} strokeWidth={2.5} />
+         <div className={`rounded-md ${selectorStyles.iconBg} ${selectorStyles.iconColor}`}>
+            <Icon size={16} strokeWidth={2} />
          </div>
-         
-         <span className={`text-sm font-semibold ${themeColors.text} truncate max-w-[140px]`}>
-            {selectedModel.name}
+
+         <span className={`max-w-[150px] truncate text-sm font-medium ${selectorStyles.text}`}>
+            {selectedModelName}
          </span>
-         
-         <ChevronDown 
-            size={14} 
-            className={`text-slate-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : 'rotate-0'}`} 
+
+         <ChevronDown
+            size={14}
+            className={`text-[var(--amc-text-tertiary)] transition-transform duration-300 ${isOpen ? 'rotate-180' : 'rotate-0'}`}
          />
       </button>
 
-      {/* Dropdown Menu */}
       {isOpen && (
-        <div className="absolute top-full left-0 mt-2 w-56 bg-white border border-slate-100 rounded-xl shadow-xl z-50 p-1.5 origin-top-left animate-in fade-in zoom-in-95 duration-150">
-           <div className="text-[10px] font-bold text-slate-400 px-3 py-2 uppercase tracking-wider border-b border-slate-50 mb-1">
+        <div className={menuClass} role="listbox" aria-label={`${label} 模型`}>
+           <div className="mb-1 border-b border-[var(--amc-border-primary)] px-3 py-2 text-[11px] font-medium text-[var(--amc-text-tertiary)]">
               {label} 模型
            </div>
            <div className="max-h-80 overflow-y-auto custom-scrollbar">
-              {models.map(model => (
-                <button
-                  key={model.id}
-                  onClick={() => {
-                    onChange(model.apiName);
-                    setIsOpen(false);
-                  }}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center justify-between group transition-all duration-150 mb-0.5 last:mb-0
-                    ${model.apiName === value 
-                      ? `${themeColors.bg} ${themeColors.text} font-bold` 
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                    }
-                  `}
-                >
-                  <span className="truncate mr-2">{model.name}</span>
-                  {model.apiName === value && (
-                    <Check size={14} className={`${themeColors.check} shrink-0`} strokeWidth={2.5} />
-                  )}
-                </button>
-              ))}
+              {models.map(model => {
+                const isSelected = model.apiName === value;
+                const optionStateClass = isSelected
+                  ? `${selectorStyles.bg} ${selectorStyles.text} font-medium`
+                  : optionInactiveClass;
+
+                return (
+                  <button
+                    key={model.id}
+                    onClick={() => {
+                      onChange(model.apiName);
+                      setIsOpen(false);
+                    }}
+                    className={`${optionBaseClass} ${optionStateClass}`}
+                    role="option"
+                    aria-selected={isSelected}
+                  >
+                    <span className="truncate mr-2">{model.name}</span>
+                    {isSelected && (
+                      <Check size={14} className={`${selectorStyles.check} shrink-0`} strokeWidth={2.5} />
+                    )}
+                  </button>
+                );
+              })}
            </div>
         </div>
       )}

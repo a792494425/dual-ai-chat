@@ -1,16 +1,15 @@
-
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type RefObject } from 'react';
 
 const MIN_PANEL_PERCENT = 20;
 const MAX_PANEL_PERCENT = 80;
+const MOBILE_BREAKPOINT_PX = 768;
+const KEYBOARD_RESIZE_STEP_PERCENT = 2;
 
-export const useAppUI = (initialChatPanelPercent: number, panelsContainerRef: React.RefObject<HTMLDivElement>) => {
+export const useAppUI = (initialChatPanelPercent: number, panelsContainerRef: RefObject<HTMLDivElement | null>) => {
   const [isNotepadFullscreen, setIsNotepadFullscreen] = useState<boolean>(false);
   const [chatPanelWidthPercent, setChatPanelWidthPercent] = useState<number>(initialChatPanelPercent);
   const [currentTotalProcessingTimeMs, setCurrentTotalProcessingTimeMs] = useState<number>(0);
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState<boolean>(false);
-  
-  // Mobile specific state
+  const [isSettingsDialogOpen, setIsSettingsDialogOpen] = useState<boolean>(false);
   const [isMobile, setIsMobile] = useState<boolean>(false);
   const [activeMobileTab, setActiveMobileTab] = useState<'chat' | 'notepad'>('chat');
 
@@ -23,12 +22,12 @@ export const useAppUI = (initialChatPanelPercent: number, panelsContainerRef: Re
     setIsNotepadFullscreen(prev => !prev);
   }, []);
 
-  const openSettingsModal = useCallback(() => {
-    setIsSettingsModalOpen(true);
+  const openSettingsDialog = useCallback(() => {
+    setIsSettingsDialogOpen(true);
   }, []);
 
-  const closeSettingsModal = useCallback(() => {
-    setIsSettingsModalOpen(false);
+  const closeSettingsDialog = useCallback(() => {
+    setIsSettingsDialogOpen(false);
   }, []);
 
   const startProcessingTimer = useCallback(() => {
@@ -37,24 +36,23 @@ export const useAppUI = (initialChatPanelPercent: number, panelsContainerRef: Re
   }, []);
 
   const stopProcessingTimer = useCallback(() => {
-    if (currentQueryStartTimeRef.current) {
+    if (currentQueryStartTimeRef.current !== null) {
       setCurrentTotalProcessingTimeMs(performance.now() - currentQueryStartTimeRef.current);
     }
     currentQueryStartTimeRef.current = null;
   }, []);
-  
+
   const updateProcessingTimer = useCallback(() => {
-    if (currentQueryStartTimeRef.current) {
-        setCurrentTotalProcessingTimeMs(performance.now() - currentQueryStartTimeRef.current);
+    if (currentQueryStartTimeRef.current !== null) {
+      setCurrentTotalProcessingTimeMs(performance.now() - currentQueryStartTimeRef.current);
     }
   }, []);
 
-  // Mobile Detection
   useEffect(() => {
     const checkMobile = () => {
-      setIsMobile(window.innerWidth < 768); // 768px is the standard md breakpoint
+      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT_PX);
     };
-    
+
     checkMobile();
     window.addEventListener('resize', checkMobile);
     return () => window.removeEventListener('resize', checkMobile);
@@ -67,12 +65,12 @@ export const useAppUI = (initialChatPanelPercent: number, panelsContainerRef: Re
 
     const deltaX = e.clientX - initialMouseXRef.current;
     const deltaPercent = (deltaX / containerWidth) * 100;
-    
+
     let newChatPanelWidthPercent = initialChatPanelWidthPercentRef.current + deltaPercent;
 
     newChatPanelWidthPercent = Math.max(MIN_PANEL_PERCENT, newChatPanelWidthPercent);
     newChatPanelWidthPercent = Math.min(MAX_PANEL_PERCENT, newChatPanelWidthPercent);
-    
+
     setChatPanelWidthPercent(newChatPanelWidthPercent);
   }, [panelsContainerRef]);
 
@@ -82,7 +80,7 @@ export const useAppUI = (initialChatPanelPercent: number, panelsContainerRef: Re
     document.removeEventListener('mouseup', handleMouseUpOnDocument);
   }, [handleMouseMoveOnDocument]);
 
-  const handleMouseDownOnResizer = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+  const handleMouseDownOnResizer = useCallback((e: ReactMouseEvent<HTMLDivElement>) => {
     e.preventDefault();
     isResizingRef.current = true;
     initialMouseXRef.current = e.clientX;
@@ -91,19 +89,18 @@ export const useAppUI = (initialChatPanelPercent: number, panelsContainerRef: Re
     document.addEventListener('mouseup', handleMouseUpOnDocument);
   }, [chatPanelWidthPercent, handleMouseMoveOnDocument, handleMouseUpOnDocument]);
 
-  const handleResizerKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
+  const handleResizerKeyDown = useCallback((e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
-      const stepAmountPercent = 2; 
 
       setChatPanelWidthPercent(prevWidthPercent => {
         let newWidthPercent = prevWidthPercent;
         if (e.key === 'ArrowLeft') {
-          newWidthPercent -= stepAmountPercent;
+          newWidthPercent -= KEYBOARD_RESIZE_STEP_PERCENT;
         } else if (e.key === 'ArrowRight') {
-          newWidthPercent += stepAmountPercent;
+          newWidthPercent += KEYBOARD_RESIZE_STEP_PERCENT;
         }
-        
+
         newWidthPercent = Math.max(MIN_PANEL_PERCENT, newWidthPercent);
         newWidthPercent = Math.min(MAX_PANEL_PERCENT, newWidthPercent);
         return newWidthPercent;
@@ -112,7 +109,6 @@ export const useAppUI = (initialChatPanelPercent: number, panelsContainerRef: Re
   }, []);
 
   useEffect(() => {
-    // Cleanup global event listeners when the component unmounts or hook is no longer used
     return () => {
       document.removeEventListener('mousemove', handleMouseMoveOnDocument);
       document.removeEventListener('mouseup', handleMouseUpOnDocument);
@@ -122,19 +118,19 @@ export const useAppUI = (initialChatPanelPercent: number, panelsContainerRef: Re
 
   return {
     isNotepadFullscreen,
-    setIsNotepadFullscreen, 
+    setIsNotepadFullscreen,
     chatPanelWidthPercent,
     setChatPanelWidthPercent,
     currentTotalProcessingTimeMs,
-    isSettingsModalOpen,
+    isSettingsDialogOpen,
     isMobile,
     activeMobileTab,
     setActiveMobileTab,
     toggleNotepadFullscreen,
     handleMouseDownOnResizer,
     handleResizerKeyDown,
-    openSettingsModal,
-    closeSettingsModal,
+    openSettingsDialog,
+    closeSettingsDialog,
     startProcessingTimer,
     stopProcessingTimer,
     updateProcessingTimer,
